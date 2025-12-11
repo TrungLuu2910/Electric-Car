@@ -1,6 +1,6 @@
 osmnx
 networks
-mathplotlib
+matplotlib
 flask
 scikit-learn
 requests

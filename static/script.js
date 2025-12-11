@@ -6,6 +6,15 @@ let routeLine = null;
 let currentStart = null;
 let currentEnd = null;
 
+// Hàm show/hide loading
+function showLoading() {
+    document.getElementById('loading').style.display = 'block';
+}
+
+function hideLoading() {
+    document.getElementById('loading').style.display = 'none';
+}
+
 // Hàm khởi tạo bản đồ
 function initMap() {
     map = L.map('map').setView([10.7769, 106.7009], 13);
@@ -46,6 +55,8 @@ async function geocodeAddress() {
         return false;
     }
 
+    showLoading();
+
     try {
         const [startData, endData] = await Promise.all([
             fetch('/geocode', {
@@ -60,6 +71,8 @@ async function geocodeAddress() {
                 body: JSON.stringify({ address: addressEnd })
             }).then(res => res.json())
         ]);
+
+        hideLoading();
 
         if (startData.error || endData.error) {
             alert(`Lỗi xác định địa chỉ: ${startData.error || endData.error}`);
@@ -86,6 +99,7 @@ async function geocodeAddress() {
             return false;
         }
     } catch (error) {
+        hideLoading();
         console.error('Geocode error:', error);
         alert('Có lỗi xảy ra khi tìm địa chỉ: ' + error.message);
         return false;
@@ -99,14 +113,29 @@ function A_Star() {
         return;
     }
     
-    console.log("Calling A-Star with:", currentStart, currentEnd);
+    showLoading();
+    
+    const energyConsumption = parseFloat(document.getElementById('energyConsumption').value) || 16.3;
+    const currentBattery = parseFloat(document.getElementById('currentBattery').value) || 100;
+    const batteryUsageRatio = parseFloat(document.getElementById('batteryUsageRatio').value) || 100;
+    const safeBattery = parseFloat(document.getElementById('safeBattery').value) || 20;
+    const preference = document.getElementById('preference').value;
+    const fastTrack = document.getElementById('fastTrack').checked;
+    const tollStation = document.getElementById('tollStation').checked;
     
     fetch('/a_star', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
             start: currentStart, 
-            end: currentEnd 
+            end: currentEnd,
+            energy_consumption: energyConsumption,
+            current_battery: currentBattery,
+            battery_usage_ratio: batteryUsageRatio,
+            safe_battery: safeBattery,
+            preference: preference,
+            fast_track: fastTrack,
+            toll_station: tollStation
         })
     })
     .then(res => {
@@ -116,7 +145,7 @@ function A_Star() {
         return res.json();
     })
     .then(data => {
-        console.log("A-Star response:", data);
+        hideLoading();
         
         if (data.error) {
             alert("Lỗi: " + data.error);
@@ -133,6 +162,10 @@ function A_Star() {
                 weight: 5 
             }).addTo(map);
             
+            document.getElementById('resultDistance').textContent = data.total_distance || '—';
+            document.getElementById('resultCharging').textContent = data.charging_count || '—';
+            document.getElementById('resultEnergy').textContent = data.energy_needed || '—';
+            
             map.fitBounds(routeLine.getBounds());
             alert("Tìm đường bằng A-Star thành công!");
         } else {
@@ -140,6 +173,7 @@ function A_Star() {
         }
     })
     .catch(error => {
+        hideLoading();
         console.error("A-Star Error:", error);
         alert("Lỗi khi tìm đường: " + error.message);
     });
@@ -152,14 +186,29 @@ function UCS() {
         return;
     }
     
-    console.log("Calling UCS with:", currentStart, currentEnd);
+    showLoading();
+    
+    const energyConsumption = parseFloat(document.getElementById('energyConsumption').value) || 16.3;
+    const currentBattery = parseFloat(document.getElementById('currentBattery').value) || 100;
+    const batteryUsageRatio = parseFloat(document.getElementById('batteryUsageRatio').value) || 100;
+    const safeBattery = parseFloat(document.getElementById('safeBattery').value) || 20;
+    const preference = document.getElementById('preference').value;
+    const fastTrack = document.getElementById('fastTrack').checked;
+    const tollStation = document.getElementById('tollStation').checked;
     
     fetch('/ucs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
             start: currentStart, 
-            end: currentEnd 
+            end: currentEnd,
+            energy_consumption: energyConsumption,
+            current_battery: currentBattery,
+            battery_usage_ratio: batteryUsageRatio,
+            safe_battery: safeBattery,
+            preference: preference,
+            fast_track: fastTrack,
+            toll_station: tollStation
         })
     })
     .then(res => {
@@ -169,7 +218,7 @@ function UCS() {
         return res.json();
     })
     .then(data => {
-        console.log("UCS response:", data);
+        hideLoading();
         
         if (data.error) {
             alert("Lỗi: " + data.error);
@@ -186,6 +235,10 @@ function UCS() {
                 weight: 5 
             }).addTo(map);
             
+            document.getElementById('resultDistance').textContent = data.total_distance || '—';
+            document.getElementById('resultCharging').textContent = data.charging_count || '—';
+            document.getElementById('resultEnergy').textContent = data.energy_needed || '—';
+            
             map.fitBounds(routeLine.getBounds());
             alert("Tìm đường bằng UCS thành công!");
         } else {
@@ -193,6 +246,7 @@ function UCS() {
         }
     })
     .catch(error => {
+        hideLoading();
         console.error("UCS Error:", error);
         alert("Lỗi khi tìm đường: " + error.message);
     });

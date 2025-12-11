@@ -27,10 +27,12 @@ def euclidean_distance(G, node1, node2):
     return math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2)
 
 
-def uniform_cost_search(G, start, goal, charging_stations, max_battery=100, consumption_rate=0.001):
+def uniform_cost_search(G, start, goal, charging_stations, max_battery=100, consumption_rate=0.001, 
+                        current_battery=100, safe_battery=20, preference='distance'):
     # Khởi tạo trạng thái ban đầu
     start_x, start_y = G.nodes[start]['x'], G.nodes[start]['y']
-    start_node = Node(start, g=0, battery=max_battery, x=start_x, y=start_y)
+    start_battery = (current_battery / 100) * max_battery
+    start_node = Node(start, g=0, battery=start_battery, x=start_x, y=start_y)
 
     # Dictionary lưu trạng thái tốt nhất (node, battery_level) -> chi phí g
     best_state = {}
@@ -45,6 +47,10 @@ def uniform_cost_search(G, start, goal, charging_stations, max_battery=100, cons
 
         # Kiểm tra đích
         if current_node.name == goal:
+            min_safe_battery = (safe_battery / 100) * max_battery
+            if current_node.battery < min_safe_battery:
+                continue
+            
             path = []
             while current_node:
                 path.append((current_node.name, current_node.battery, (current_node.x, current_node.y)))
@@ -77,8 +83,9 @@ def uniform_cost_search(G, start, goal, charging_stations, max_battery=100, cons
             battery_needed = distance * consumption_rate
 
             # Kiểm tra pin đủ để đi
-            if current_node.battery < battery_needed:
-                continue  # Bỏ qua nếu không đủ pin
+            min_safe_battery = (safe_battery / 100) * max_battery
+            if current_node.battery - battery_needed < min_safe_battery:
+                continue
 
             new_battery = current_node.battery - battery_needed
             new_g = current_node.g + distance
@@ -105,10 +112,12 @@ def uniform_cost_search(G, start, goal, charging_stations, max_battery=100, cons
     return None
 
 
-def a_star(G, start, goal, charging_stations, max_battery=100, consumption_rate=0.001):
+def a_star(G, start, goal, charging_stations, max_battery=100, consumption_rate=0.001,
+           current_battery=100, safe_battery=20, preference='distance'):
     # Khởi tạo trạng thái ban đầu
     start_x, start_y = G.nodes[start]['x'], G.nodes[start]['y']
-    start_node = Node(start, g=0, battery=max_battery, x=start_x, y=start_y)
+    start_battery = (current_battery / 100) * max_battery
+    start_node = Node(start, g=0, battery=start_battery, x=start_x, y=start_y)
     start_node.h = euclidean_distance(G, start, goal)
 
     # Dictionary lưu trạng thái tốt nhất
@@ -124,6 +133,10 @@ def a_star(G, start, goal, charging_stations, max_battery=100, consumption_rate=
 
         # Kiểm tra đích
         if current_node.name == goal:
+            min_safe_battery = (safe_battery / 100) * max_battery
+            if current_node.battery < min_safe_battery:
+                continue
+            
             path = []
             while current_node:
                 path.append((current_node.name, current_node.battery, (current_node.x, current_node.y)))
@@ -136,7 +149,7 @@ def a_star(G, start, goal, charging_stations, max_battery=100, consumption_rate=
                 name=current_node.name,
                 parent=current_node.parent,
                 g=current_node.g,
-                h=current_node.h,  # h giữ nguyên do cùng vị trí
+                h=current_node.h,
                 battery=max_battery,
                 x=current_node.x,
                 y=current_node.y
@@ -154,7 +167,8 @@ def a_star(G, start, goal, charging_stations, max_battery=100, consumption_rate=
             distance = edge_data.get('length', 1.0)
             battery_needed = distance * consumption_rate
 
-            if current_node.battery < battery_needed:
+            min_safe_battery = (safe_battery / 100) * max_battery
+            if current_node.battery - battery_needed < min_safe_battery:
                 continue
 
             new_battery = current_node.battery - battery_needed
